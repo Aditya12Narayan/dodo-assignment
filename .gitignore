@@ -1,0 +1,24 @@
+# binaries
+/bin/
+/api
+/mockpsp
+
+# go build artifacts
+*.test
+*.out
+coverage.txt
+
+# env
+.env
+.env.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+
+# Claude Code local session state
+.claude/

@@ -1,0 +1,66 @@
+# docker compose up    — brings up postgres, mock-psp, and api.
+# docker compose down -v  — wipes data for a clean redo.
+#
+# The app waits for Postgres health, runs migrations on every start
+# (idempotent — tracked via schema_migrations), and seeds a demo business
+# + API key on cold start. The plaintext API key is printed once to the
+# api service's logs.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: dodo
+      POSTGRES_PASSWORD: dodo
+      POSTGRES_DB: dodo
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dodo -d dodo"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  mock-psp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    entrypoint: ["/app/mockpsp"]
+    environment:
+      MOCK_PSP_PORT: 9090
+    ports:
+      - "9090:9090"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9090/healthz"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mock-psp:
+        condition: service_healthy
+    environment:
+      API_PORT: 8080
+      DATABASE_URL: postgres://dodo:dodo@postgres:5432/dodo?sslmode=disable
+      PSP_BASE_URL: http://mock-psp:9090
+      PSP_TIMEOUT_MS: 5000
+      WEBHOOK_WORKER_INTERVAL_MS: 2000
+      LOG_LEVEL: info
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/readyz"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  pgdata:
