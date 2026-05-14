@@ -143,7 +143,7 @@ They cover:
 
 ## Demo Video
 
-> *[Paste your Loom or equivalent shareable URL here before submitting.]*
+https://drive.google.com/file/d/10UliJst0E5AAsaf-3lWwAeYSS-uzWlBs/view?usp=sharing
 
 The video covers, in order: (1) architecture overview, (2) live demo
 of the curl flow above, (3) **unscripted** state-machine walkthrough,

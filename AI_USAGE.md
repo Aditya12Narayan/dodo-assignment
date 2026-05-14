@@ -79,6 +79,19 @@ was missing. I asked Claude to add the "Why over alternatives" table
 in DESIGN.md §3 so I'd have a single place to point to on camera. The
 code without the design context would have been hard to defend.
 
+A third correction surfaced from a live curl smoke test right before
+submission. The `LineTotal` overflow check in `internal/money/money.go`
+used `^Cents(0) >> 1` — but an arithmetic right shift of a signed `-1`
+produces `-1`, not `MaxInt64` as intended. The check therefore tripped
+on any positive quantity, so every `POST /v1/invoices` returned
+`money: amount overflowed int64`. My three integration tests didn't
+catch it because `helpers_test.go` inserts invoices via raw SQL,
+bypassing the handler entirely. I fixed the cast to match the `Sum`
+function's pattern (`^uint64(0) >> 1`) and re-verified the full flow
+end-to-end. The lesson: tests that bypass handler code paths can hide
+real defects, and an API-level smoke pass takes five minutes and
+catches exactly this class of bug.
+
 ## How I verified correctness
 
 - `go build ./...` and `go vet ./...` are clean (no warnings).
